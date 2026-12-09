@@ -1,0 +1,554 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deney Seti {{ set_id }} - Siirt Üniversitesi Lab</title>
+    <link rel="stylesheet" href="/static/lab_fx.css">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; color: #f1f5f9; margin: 0; display: flex; flex-direction: column; min-height: 100vh; }
+        .navbar { background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(10px); padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #0284c7; position: relative; z-index: 2; }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .uni-logo { height: 48px; background: #fff; padding: 4px 8px; border-radius: 8px; }
+        .set-pill { background: linear-gradient(90deg, #0284c7, #0ea5e9); color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: bold; font-size: 0.95rem; }
+        .container { max-width: 860px; width: 100%; margin: 18px auto; padding: 0 14px 28px; box-sizing: border-box; flex: 1; position: relative; z-index: 1; }
+        .card { border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 4px 18px rgba(0,0,0,0.28); }
+        .card h2 { margin-top: 0; font-size: 1.1rem; color: #38bdf8; border-bottom: 1px solid rgba(56,189,248,0.2); padding-bottom: 8px; }
+        .pdf-btn { display: inline-block; margin-top: 10px; background: linear-gradient(90deg, #0284c7, #0ea5e9); color: #fff; text-decoration: none; padding: 10px 16px; border-radius: 8px; font-weight: bold; font-size: 0.9rem; }
+
+        /* Visual Component Picker Grid */
+        .visual-parts-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .part-card {
+            background: rgba(9, 15, 28, 0.85);
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 10px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .part-card:hover, .part-card.selected {
+            transform: translateY(-3px);
+            border-color: #38bdf8;
+            box-shadow: 0 6px 18px rgba(56, 189, 248, 0.25);
+            background: rgba(15, 23, 42, 0.96);
+        }
+        .part-card svg {
+            width: 64px;
+            height: 46px;
+        }
+        .part-card span {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+
+        /* Live Selected Visual Preview Box */
+        .selected-preview-box {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: rgba(2, 132, 199, 0.12);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+        }
+        .selected-preview-box svg {
+            width: 72px;
+            height: 50px;
+            flex-shrink: 0;
+        }
+        .req-item-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .req-item-cell svg {
+            width: 42px;
+            height: 30px;
+            background: #060b16;
+            border: 1px solid #1e293b;
+            border-radius: 6px;
+            padding: 3px;
+            flex-shrink: 0;
+        }
+
+        .form-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        input, select { background: #0f172a; border: 1px solid #334155; color: #fff; padding: 10px 12px; border-radius: 8px; font-size: 0.92rem; }
+        button.primary { background: #16a34a; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.92rem; }
+        .alert-ok { background: rgba(22, 163, 74, 0.22); border: 1px solid #16a34a; color: #86efac; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { border: 1px solid #1e293b; padding: 8px 10px; text-align: left; font-size: 0.88rem; vertical-align: middle; }
+        th { background: rgba(30, 41, 59, 0.7); color: #94a3b8; }
+        .status-wait { background: rgba(245, 158, 11, 0.2); color: #fcd34d; padding: 3px 8px; border-radius: 5px; font-weight: bold; white-space: nowrap; }
+        .status-done { background: rgba(22, 163, 74, 0.2); color: #86efac; padding: 3px 8px; border-radius: 5px; font-weight: bold; white-space: nowrap; }
+        .ai-box { background: #091122; border: 1px solid #334155; border-radius: 8px; padding: 12px; margin-top: 12px; display: none; line-height: 1.55; }
+        .doc-item { background: rgba(30, 41, 59, 0.5); border-left: 3px solid #0284c7; padding: 10px 12px; border-radius: 6px; margin-bottom: 8px; }
+        .res-preview { background: #060b16; border: 1px solid #1e293b; border-radius: 10px; padding: 14px; text-align: center; margin-bottom: 12px; }
+        .res-readout { font-size: 1.35rem; font-weight: bold; color: #38bdf8; margin-top: 6px; }
+        .check-label { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(30, 41, 59, 0.45); border-radius: 8px; margin-bottom: 8px; cursor: pointer; font-size: 0.9rem; }
+        .footer { background: #0f172a; color: #cbd5e1; text-align: center; padding: 14px 16px; font-size: 0.88rem; border-top: 3px solid #0284c7; margin-top: auto; position: relative; z-index: 1; }
+        .footer strong { color: #38bdf8; }
+        @media (max-width: 640px) { .visual-parts-grid { grid-template-columns: repeat(2, 1fr); } }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="brand">
+            <img src="/static/logo.jpg" onerror="this.onerror=null; this.src='/static/logo.png';" alt="Siirt Üniversitesi" class="uni-logo">
+            <div>
+                <strong style="font-size: 1rem;">Siirt Üniversitesi</strong>
+                <div style="font-size: 0.8rem; color: #94a3b8;">Elektrik Devreleri Laboratuvarı</div>
+            </div>
+        </div>
+        <div class="set-pill"><span class="led-dot led-green"></span>Deney Seti {{ set_id }}</div>
+    </div>
+
+    <div class="lab-ticker-wrap">
+        <span class="ticker-badge">&#128226; DUYURU</span>
+        <div class="ticker-marquee"><span id="tickerText">{{ ticker }}</span></div>
+    </div>
+
+    <div class="container">
+        {% if submitted %}
+        <div class="alert-ok">&#10004; Eksik malzeme talebiniz öğretim elemanına başarıyla iletildi!</div>
+        {% endif %}
+
+        <div class="card">
+            <h2>Haftalık Aktif Deney</h2>
+            <h3 style="margin: 4px 0 8px; color: #f8fafc;">{{ active_exp.title }}</h3>
+            <p style="margin: 0; color: #cbd5e1; line-height: 1.5;">{{ active_exp.summary }}</p>
+            {% if active_exp.pdf_path %}
+            <a href="{{ active_exp.pdf_path }}" target="_blank" class="pdf-btn">&#128196; Deney Föyünü Görüntüle / İndir (PDF)</a>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>Eksik Malzeme Bildirimi (Set {{ set_id }})</h2>
+            <div style="font-size: 0.85rem; color: #94a3b8; margin-bottom: 10px;">Görsel Malzeme Seçimi (Tıklayın veya aşağıya yazın):</div>
+
+            <div class="visual-parts-grid" id="visualPartsGrid"></div>
+
+            <div class="selected-preview-box" id="livePreviewBox">
+                <div id="previewSvgHolder"></div>
+                <div>
+                    <div style="font-size:0.78rem;color:#38bdf8;font-weight:bold;">SEÇİLEN MALZEME ÖNİZLEMESİ</div>
+                    <div id="previewTitle" style="font-size:1rem;font-weight:bold;color:#f8fafc;margin-top:2px;">Jumper Kablo</div>
+                    <div id="previewDesc" style="font-size:0.8rem;color:#94a3b8;">Erkek-Erkek Breadboard Bağlantı Kablosu</div>
+                </div>
+            </div>
+
+            <form action="/set/{{ set_id }}/request" method="post" class="form-row">
+                <input type="text" id="compInput" name="component_name" placeholder="Malzeme adı (örn: 1kΩ Direnç)" oninput="updateLivePreview(this.value)" style="flex: 1; min-width: 180px;" required>
+                <input type="number" name="quantity" value="1" min="1" max="50" style="width: 75px;" required>
+                <button type="submit" class="primary">Talep Gönder</button>
+            </form>
+
+            <table>
+                <thead><tr><th>Talep Edilen Malzeme</th><th>Miktar</th><th>Durum (Canlı)</th></tr></thead>
+                <tbody id="studentReqBody">
+                    {% for r in set_requests %}
+                    <tr>
+                        <td>
+                            <div class="req-item-cell">
+                                <span class="init-part-icon" data-name="{{ r.component_name }}"></span>
+                                <span>{{ r.component_name }}</span>
+                            </div>
+                        </td>
+                        <td>{{ r.quantity }} adet</td>
+                        <td>{% if r.status == 'Beklemede' %}<span class="status-wait"><span class="led-dot led-amber"></span>Beklemede</span>{% else %}<span class="status-done"><span class="led-dot led-green"></span>Tamamlandı</span>{% endif %}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" style="text-align:center;color:#64748b;">Bu set için henüz talep oluşturulmadı.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>&#128247; AI Devre Bağlantı Kontrolü (Kamera / Fotoğraf)</h2>
+            <p style="font-size: 0.86rem; color: #94a3b8; margin-top: 0;">Kurduğunuz breadboard devresinin fotoğrafını çekip yükleyin; yapay zeka bağlantıları ve kutupları kontrol etsin:</p>
+            <div class="form-row" style="margin-bottom:8px;">
+                <input type="file" id="circuitImg" accept="image/*" capture="environment" style="flex:1;">
+                <input type="text" id="circuitNotes" placeholder="İsteğe bağlı not (örn: LED yanmıyor)" style="flex:1;">
+                <button type="button" onclick="checkCircuit()" style="background:#8b5cf6;color:#fff;border:none;padding:10px 16px;border-radius:8px;font-weight:bold;cursor:pointer;">Devreyi Kontrol Et</button>
+            </div>
+            <div id="visionBox" class="ai-box"></div>
+        </div>
+
+        <div class="card">
+            <h2>&#129302; Akıllı Laboratuvar Asistanı (AI)</h2>
+            <p style="font-size: 0.86rem; color: #94a3b8; margin-top: 0;">Deney bağlantıları, cihaz kullanımı veya laboratuvar kuralları hakkında soru sorabilirsiniz:</p>
+            <div class="form-row">
+                <input type="text" id="aiQuestion" placeholder="Örn: Osiloskop prob kalibrasyonu nasıl yapılır?" style="flex: 1; min-width: 200px;">
+                <button type="button" onclick="askAI()" style="background:#0284c7;color:#fff;border:none;padding:10px 16px;border-radius:8px;font-weight:bold;cursor:pointer;">Sor</button>
+            </div>
+            <div id="aiResponseBox" class="ai-box"></div>
+        </div>
+
+        <div class="card">
+            <h2>&#127912; Görsel Direnç Renk Kodu Hesaplayıcı</h2>
+            <div class="res-preview">
+                <svg width="290" height="72" viewBox="0 0 290 72">
+                    <line x1="10" y1="36" x2="65" y2="36" stroke="#94a3b8" stroke-width="5"/>
+                    <line x1="225" y1="36" x2="280" y2="36" stroke="#94a3b8" stroke-width="5"/>
+                    <rect x="65" y="14" width="160" height="44" rx="14" fill="#e7c697" stroke="#b48a5a" stroke-width="2"/>
+                    <rect id="svgBand1" x="88" y="14" width="12" height="44" fill="#92400e"/>
+                    <rect id="svgBand2" x="114" y="14" width="12" height="44" fill="#0f172a"/>
+                    <rect id="svgBand3" x="140" y="14" width="12" height="44" fill="#dc2626"/>
+                    <rect id="svgBand4" x="188" y="14" width="12" height="44" fill="#eab308"/>
+                </svg>
+                <div class="res-readout" id="resReadout">1 kΩ ±5%</div>
+            </div>
+            <div class="form-row">
+                <select id="b1" onchange="calcRes()" style="flex:1;">
+                    <option value="1" data-c="#92400e" selected>1. Bant: Kahverengi (1)</option>
+                    <option value="2" data-c="#dc2626">1. Bant: Kırmızı (2)</option>
+                    <option value="3" data-c="#f97316">1. Bant: Turuncu (3)</option>
+                    <option value="4" data-c="#eab308">1. Bant: Sarı (4)</option>
+                    <option value="5" data-c="#16a34a">1. Bant: Yeşil (5)</option>
+                    <option value="6" data-c="#2563eb">1. Bant: Mavi (6)</option>
+                    <option value="7" data-c="#9333ea">1. Bant: Mor (7)</option>
+                    <option value="8" data-c="#64748b">1. Bant: Gri (8)</option>
+                    <option value="9" data-c="#f8fafc">1. Bant: Beyaz (9)</option>
+                </select>
+                <select id="b2" onchange="calcRes()" style="flex:1;">
+                    <option value="0" data-c="#0f172a" selected>2. Bant: Siyah (0)</option>
+                    <option value="1" data-c="#92400e">2. Bant: Kahverengi (1)</option>
+                    <option value="2" data-c="#dc2626">2. Bant: Kırmızı (2)</option>
+                    <option value="3" data-c="#f97316">2. Bant: Turuncu (3)</option>
+                    <option value="4" data-c="#eab308">2. Bant: Sarı (4)</option>
+                    <option value="5" data-c="#16a34a">2. Bant: Yeşil (5)</option>
+                    <option value="6" data-c="#2563eb">2. Bant: Mavi (6)</option>
+                    <option value="7" data-c="#9333ea">2. Bant: Mor (7)</option>
+                    <option value="8" data-c="#64748b">2. Bant: Gri (8)</option>
+                    <option value="9" data-c="#f8fafc">2. Bant: Beyaz (9)</option>
+                </select>
+                <select id="b3" onchange="calcRes()" style="flex:1;">
+                    <option value="1" data-c="#0f172a">Çarpan: Siyah (×1Ω)</option>
+                    <option value="10" data-c="#92400e">Çarpan: Kahverengi (×10Ω)</option>
+                    <option value="100" data-c="#dc2626" selected>Çarpan: Kırmızı (×100Ω)</option>
+                    <option value="1000" data-c="#f97316">Çarpan: Turuncu (×1kΩ)</option>
+                    <option value="10000" data-c="#eab308">Çarpan: Sarı (×10kΩ)</option>
+                    <option value="100000" data-c="#16a34a">Çarpan: Yeşil (×100kΩ)</option>
+                    <option value="1000000" data-c="#2563eb">Çarpan: Mavi (×1MΩ)</option>
+                </select>
+                <select id="b4" onchange="calcRes()" style="flex:1;">
+                    <option value="±5%" data-c="#eab308" selected>Tolerans: Altın (±5%)</option>
+                    <option value="±10%" data-c="#cbd5e1">Tolerans: Gümüş (±10%)</option>
+                    <option value="±1%" data-c="#92400e">Tolerans: Kahverengi (±1%)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>&#9989; Deney Sonu Masa Teslim Kontrolü</h2>
+            <label class="check-label"><input type="checkbox" class="ho-chk"> Güç kaynağını (DC Power Supply) kapattım ve gerilimi sıfırladım.</label>
+            <label class="check-label"><input type="checkbox" class="ho-chk"> Osiloskop ve multimetre problarını devreden ayırdım.</label>
+            <label class="check-label"><input type="checkbox" class="ho-chk"> Jumper kabloları ve devre elemanlarını kutusuna düzenli yerleştirdim.</label>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap;">
+                <button type="button" onclick="sendHandover()" style="background:#0284c7;color:#fff;border:none;padding:10px 18px;border-radius:8px;font-weight:bold;cursor:pointer;">Masayı Teslime Hazır İşaretle</button>
+                <span id="handoverStatus" style="font-size:0.88rem;color:#38bdf8;font-weight:bold;">{% if handover_state %}&#10004; {{ handover_state }}{% endif %}</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Laboratuvar Dokümanları ve Kurallar</h2>
+            {% for doc in documents %}
+            <div class="doc-item">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <strong>[{{ doc.category }}] {{ doc.title }}</strong>
+                    {% if doc.file_path %}
+                    <a href="{{ doc.file_path }}" target="_blank" style="color:#38bdf8;font-size:0.84rem;font-weight:bold;">PDF Aç &rarr;</a>
+                    {% endif %}
+                </div>
+                {% if not doc.file_path %}
+                <p style="margin: 6px 0 0; font-size: 0.88rem; color: #cbd5e1;">{{ doc.content }}</p>
+                {% endif %}
+            </div>
+            {% else %}
+            <p style="color: #64748b; font-size: 0.9rem;">Henüz eklenmiş doküman bulunmuyor.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <footer class="footer">
+        Siirt Üniversitesi &bull; Elektrik-Elektronik Mühendisliği &mdash; <strong>ENG. FAISAL AL SWAILH</strong>
+    </footer>
+
+    <script src="/static/lab_fx.js"></script>
+    <script>
+        const SET_ID = {{ set_id }};
+
+        const PART_CATALOG = [
+            {
+                key: 'jumper',
+                name: 'Jumper Kablo',
+                desc: 'Erkek-Erkek / Erkek-Dişi Breadboard Bağlantı Kablosu',
+                svg: `<svg viewBox="0 0 80 56" fill="none">
+                    <path d="M12 42 C22 10, 58 10, 68 42" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M16 45 C26 18, 54 18, 64 45" stroke="#eab308" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M20 48 C30 26, 50 26, 60 48" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+                    <rect x="8" y="39" width="8" height="11" rx="2" fill="#1e293b" stroke="#94a3b8"/>
+                    <rect x="64" y="39" width="8" height="11" rx="2" fill="#1e293b" stroke="#94a3b8"/>
+                </svg>`
+            },
+            {
+                key: 'direnç',
+                name: 'Direnç',
+                desc: 'Karbon Film Eksenel Direnç (1/4W)',
+                svg: `<svg viewBox="0 0 80 56" fill="none">
+                    <line x1="4" y1="28" x2="20" y2="28" stroke="#cbd5e1" stroke-width="3"/>
+                    <line x1="60" y1="28" x2="76" y2="28" stroke="#cbd5e1" stroke-width="3"/>
+                    <rect x="20" y="18" width="40" height="20" rx="6" fill="#e7c697" stroke="#b48a5a" stroke-width="1.5"/>
+                    <rect x="26" y="18" width="3.5" height="20" fill="#92400e"/>
+                    <rect x="33" y="18" width="3.5" height="20" fill="#0f172a"/>
+                    <rect x="40" y="18" width="3.5" height="20" fill="#dc2626"/>
+                    <rect x="51" y="18" width="3.5" height="20" fill="#eab308"/>
+                </svg>`
+            },
+            {
+                key: 'kondansatör',
+                name: 'Kondansatör',
+                desc: 'Elektrolitik / Seramik Kapasitör (Kutuplu)',
+                svg: `<svg viewBox="0 0 80 56" fill="none">
+                    <line x1="33" y1="36" x2="33" y2="52" stroke="#cbd5e1" stroke-width="2.8"/>
+                    <line x1="47" y1="36" x2="47" y2="49" stroke="#94a3b8" stroke-width="2.8"/>
+                    <rect x="24" y="8" width="32" height="28" rx="5" fill="#0284c7" stroke="#38bdf8" stroke-width="1.5"/>
+                    <rect x="47" y="8" width="6" height="28" fill="#e0f2fe" opacity="0.85"/>
+                    <line x1="50" y1="13" x2="50" y2="17" stroke="#0f172a" stroke-width="2"/>
+                    <line x1="50" y1="23" x2="50" y2="27" stroke="#0f172a" stroke-width="2"/>
+                </svg>`
+            },
+            {
+                key: 'osiloskop',
+                name: 'Osiloskop Probu',
+                desc: '10X / 1X BNC Kancalı Osiloskop Ölçüm Probu',
+                svg: `<svg viewBox="0 0 80 56" fill="none">
+                    <path d="M12 44 C12 24, 34 34, 44 22" stroke="#64748b" stroke-width="3.5"/>
+                    <rect x="6" y="40" width="12" height="10" rx="2" fill="#94a3b8"/>
+                    <rect x="42" y="14" width="22" height="9" rx="3" transform="rotate(-35 42 14)" fill="#1e293b" stroke="#eab308" stroke-width="1.5"/>
+                    <path d="M62 8 L72 4" stroke="#eab308" stroke-width="2.5" stroke-linecap="round"/>
+                    <path d="M46 26 L54 38 L62 36" stroke="#ef4444" stroke-width="2"/>
+                </svg>`
+            },
+            {
+                key: 'breadboard',
+                name: 'Breadboard',
+                desc: '830 Pin Lehimsiz Devre Kurulum Tahtası',
+                svg: `<svg viewBox="0 0 80 56" fill="none">
+                    <rect x="8" y="8" width="64" height="40" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+                    <line x1="12" y1="13" x2="68" y2="13" stroke="#ef4444" stroke-width="1.5"/>
+                    <line x1="12" y1="43" x2="68" y2="43" stroke="#2563eb" stroke-width="1.5"/>
+                    <rect x="12" y="26" width="56" height="4" fill="#cbd5e1"/>
+                    <circle cx="20" cy="20" r="1.5" fill="#334155"/><circle cx="30" cy="20" r="1.5" fill="#334155"/><circle cx="40" cy="20" r="1.5" fill="#334155"/><circle cx="50" cy="20" r="1.5" fill="#334155"/><circle cx="60" cy="20" r="1.5" fill="#334155"/>
+                    <circle cx="20" cy="36" r="1.5" fill="#334155"/><circle cx="30" cy="36" r="1.5" fill="#334155"/><circle cx="40" cy="36" r="1.5" fill="#334155"/><circle cx="50" cy="36" r="1.5" fill="#334155"/><circle cx="60" cy="36" r="1.5" fill="#334155"/>
+                </svg>`
+            },
+            {
+                key: 'multimetre',
+                name: 'Multimetre Probu',
+                desc: 'Kırmızı (+) ve Siyah (-) Avometre Ölçüm Uçları',
+                svg: `<svg viewBox="0 0 80 56" fill="none">
+                    <rect x="18" y="18" width="9" height="24" rx="2" fill="#dc2626"/>
+                    <line x1="22.5" y1="6" x2="22.5" y2="18" stroke="#e2e8f0" stroke-width="2.5"/>
+                    <path d="M22.5 42 C22.5 52, 10 52, 10 46" stroke="#dc2626" stroke-width="2.5"/>
+                    <rect x="52" y="18" width="9" height="24" rx="2" fill="#334155" stroke="#64748b"/>
+                    <line x1="56.5" y1="6" x2="56.5" y2="18" stroke="#e2e8f0" stroke-width="2.5"/>
+                    <path d="M56.5 42 C56.5 52, 70 52, 70 46" stroke="#475569" stroke-width="2.5"/>
+                </svg>`
+            },
+            {
+                key: 'led',
+                name: 'LED',
+                desc: '5mm Işık Yayan Diyot (Uzun Bacak Anot +)',
+                svg: `<svg viewBox="0 0 80 56" fill="none">
+                    <line x1="34" y1="34" x2="34" y2="52" stroke="#cbd5e1" stroke-width="2.5"/>
+                    <line x1="46" y1="34" x2="46" y2="48" stroke="#94a3b8" stroke-width="2.5"/>
+                    <path d="M28 34 V20 A12 12 0 0 1 52 20 V34 Z" fill="#ef4444" stroke="#fca5a5" stroke-width="1.5"/>
+                    <line x1="18" y1="14" x2="23" y2="17" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+                    <line x1="62" y1="14" x2="57" y2="17" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+                    <line x1="40" y1="3" x2="40" y2="7" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+                </svg>`
+            },
+            {
+                key: 'diyot',
+                name: 'Diyot / Transistör',
+                desc: '1N4007 Doğrultucu Diyot veya BJT Transistör',
+                svg: `<svg viewBox="0 0 80 56" fill="none">
+                    <line x1="6" y1="28" x2="22" y2="28" stroke="#cbd5e1" stroke-width="3"/>
+                    <line x1="58" y1="28" x2="74" y2="28" stroke="#cbd5e1" stroke-width="3"/>
+                    <rect x="22" y="19" width="36" height="18" rx="3" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/>
+                    <rect x="48" y="19" width="5" height="18" fill="#cbd5e1"/>
+                </svg>`
+            }
+        ];
+
+        const DEFAULT_PART = {
+            name: 'Elektronik Malzeme',
+            desc: 'Laboratuvar Devre Elemanı / Ekipmanı',
+            svg: `<svg viewBox="0 0 80 56" fill="none">
+                <rect x="22" y="12" width="36" height="32" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+                <path d="M14 20 H22 M14 28 H22 M14 36 H22 M58 20 H66 M58 28 H66 M58 36 H66" stroke="#94a3b8" stroke-width="2.5"/>
+                <circle cx="30" cy="20" r="2" fill="#10b981"/>
+            </svg>`
+        };
+
+        function matchPart(text) {
+            const q = (text || '').toLowerCase();
+            if (!q) return PART_CATALOG[0];
+            if (q.includes('kablo') || q.includes('jumper')) return PART_CATALOG[0];
+            if (q.includes('diren') || q.includes('ohm') || q.includes('resistor')) return PART_CATALOG[1];
+            if (q.includes('kondans') || q.includes('kapasit')) return PART_CATALOG[2];
+            if (q.includes('osiloskop')) return PART_CATALOG[3];
+            if (q.includes('bread') || q.includes('tahta')) return PART_CATALOG[4];
+            if (q.includes('multimetre') || q.includes('avometre') || q.includes('prob')) return PART_CATALOG[5];
+            if (q.includes('led')) return PART_CATALOG[6];
+            if (q.includes('diyot') || q.includes('transist')) return PART_CATALOG[7];
+            return { name: text, desc: DEFAULT_PART.desc, svg: DEFAULT_PART.svg };
+        }
+
+        function updateLivePreview(val) {
+            const matched = matchPart(val);
+            document.getElementById('previewSvgHolder').innerHTML = matched.svg;
+            document.getElementById('previewTitle').textContent = val.trim() ? val.trim() : matched.name;
+            document.getElementById('previewDesc').textContent = matched.desc;
+        }
+
+        function pickItem(name, idx) {
+            const inp = document.getElementById('compInput');
+            inp.value = name;
+            document.querySelectorAll('.part-card').forEach((el, i) => {
+                el.classList.toggle('selected', i === idx);
+            });
+            updateLivePreview(name);
+            inp.focus();
+        }
+
+        // Render visual picker grid on load
+        const gridEl = document.getElementById('visualPartsGrid');
+        if (gridEl) {
+            gridEl.innerHTML = PART_CATALOG.map((item, idx) => `
+                <div class="part-card" onclick="pickItem('${item.name}', ${idx})">
+                    ${item.svg}
+                    <span>${item.name}</span>
+                </div>
+            `).join('');
+        }
+        updateLivePreview('');
+
+        // Hydrate initial table icons
+        document.querySelectorAll('.init-part-icon').forEach(el => {
+            el.innerHTML = matchPart(el.dataset.name).svg;
+        });
+
+        function esc(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+
+        function calcRes() {
+            const s1 = document.getElementById('b1'), s2 = document.getElementById('b2'), s3 = document.getElementById('b3'), s4 = document.getElementById('b4');
+            document.getElementById('svgBand1').setAttribute('fill', s1.options[s1.selectedIndex].dataset.c);
+            document.getElementById('svgBand2').setAttribute('fill', s2.options[s2.selectedIndex].dataset.c);
+            document.getElementById('svgBand3').setAttribute('fill', s3.options[s3.selectedIndex].dataset.c);
+            document.getElementById('svgBand4').setAttribute('fill', s4.options[s4.selectedIndex].dataset.c);
+            const ohms = ((parseInt(s1.value) * 10) + parseInt(s2.value)) * parseFloat(s3.value);
+            let formatted = ohms + ' Ω';
+            if (ohms >= 1000000) formatted = (ohms / 1000000) + ' MΩ';
+            else if (ohms >= 1000) formatted = (ohms / 1000) + ' kΩ';
+            document.getElementById('resReadout').textContent = `${formatted} ${s4.value}`;
+        }
+
+        async function sendHandover() {
+            const chks = document.querySelectorAll('.ho-chk');
+            const allChecked = Array.from(chks).every(c => c.checked);
+            if (!allChecked) {
+                alert('Lütfen önce tüm güvenlik ve düzen maddelerini işaretleyiniz.');
+                return;
+            }
+            const res = await fetch(`/api/set/${SET_ID}/handover`, { method: 'POST' });
+            const data = await res.json();
+            if (data.ok) {
+                document.getElementById('handoverStatus').textContent = '✔ ' + data.status;
+            }
+        }
+
+        async function checkCircuit() {
+            const fileInp = document.getElementById('circuitImg');
+            const box = document.getElementById('visionBox');
+            if (!fileInp.files.length) {
+                alert('Lütfen önce devrenin bir fotoğrafını seçin veya çekin.');
+                return;
+            }
+            box.style.display = 'block';
+            box.innerHTML = '<span style="color:#38bdf8;">Fotoğraf yapay zeka ile analiz ediliyor...</span>';
+            const fd = new FormData();
+            fd.append('set_id', SET_ID);
+            fd.append('notes', document.getElementById('circuitNotes').value);
+            fd.append('image', fileInp.files[0]);
+            try {
+                const res = await fetch('/api/check-circuit', { method: 'POST', body: fd });
+                const data = await res.json();
+                box.innerHTML = `<div>${esc(data.analysis).replace(/\n/g, '<br>')}</div>`;
+            } catch (e) {
+                box.innerHTML = '<span style="color:#fca5a5;">Görsel yüklenirken hata oluştu.</span>';
+            }
+        }
+
+        async function refreshStudentReqs() {
+            try {
+                const res = await fetch(`/api/set/${SET_ID}/requests`);
+                if (!res.ok) return;
+                const payload = await res.json();
+                if (payload.ticker) document.getElementById('tickerText').textContent = payload.ticker;
+                const ho = document.getElementById('handoverStatus');
+                if (ho) ho.textContent = payload.handover ? ('✔ ' + payload.handover) : '';
+
+                const data = payload.requests || [];
+                const body = document.getElementById('studentReqBody');
+                if (!data.length) return;
+                body.innerHTML = data.map(r => `<tr>
+                    <td>
+                        <div class="req-item-cell">
+                            ${matchPart(r.component_name).svg}
+                            <span>${esc(r.component_name)}</span>
+                        </div>
+                    </td>
+                    <td>${r.quantity} adet</td>
+                    <td>${r.status === 'Beklemede' ? '<span class="status-wait"><span class="led-dot led-amber"></span>Beklemede</span>' : '<span class="status-done"><span class="led-dot led-green"></span>Tamamlandı</span>'}</td>
+                </tr>`).join('');
+            } catch (e) {}
+        }
+        setInterval(refreshStudentReqs, 3000);
+
+        async function askAI() {
+            const qInput = document.getElementById('aiQuestion');
+            const box = document.getElementById('aiResponseBox');
+            const q = qInput.value.trim();
+            if (!q) return;
+            box.style.display = 'block';
+            box.innerHTML = '<span style="color:#38bdf8;">Yanıt hazırlanıyor...</span>';
+            try {
+                const res = await fetch('/api/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: q, set_id: SET_ID })
+                });
+                const data = await res.json();
+                box.innerHTML = `<div>${esc(data.answer).replace(/\n/g, '<br>')}</div><div style="margin-top:8px;font-size:0.78rem;color:#38bdf8;">Kaynak: ${esc(data.source)}</div>`;
+            } catch (e) {
+                box.innerHTML = '<span style="color:#fca5a5;">Bağlantı hatası oluştu.</span>';
+            }
+        }
+        document.getElementById('aiQuestion').addEventListener('keydown', e => { if (e.key === 'Enter') askAI(); });
+    </script>
+</body>
+</html>

@@ -1,0 +1,455 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Öğretim Elemanı Yönetim Paneli</title>
+    <link rel="stylesheet" href="/static/lab_fx.css">
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; color: #f1f5f9; margin: 0; display: flex; flex-direction: column; min-height: 100vh; }
+        .navbar { background: rgba(15, 23, 42, 0.92); backdrop-filter: blur(10px); color: #fff; padding: 14px 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 3px solid #0284c7; position: relative; z-index: 2; }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .uni-logo { height: 50px; background: #fff; padding: 4px 8px; border-radius: 8px; }
+        .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .nav-btn { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 7px 12px; border-radius: 7px; text-decoration: none; font-size: 0.84rem; font-weight: bold; cursor: pointer; }
+        .nav-btn:hover { border-color: #38bdf8; color: #38bdf8; }
+        .container { max-width: 1180px; width: 100%; margin: 18px auto; padding: 0 16px 28px; box-sizing: border-box; flex: 1; position: relative; z-index: 1; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+        .stat-box { border-left: 4px solid #0284c7 !important; border-radius: 10px; padding: 14px; }
+        .stat-label { font-size: 0.78rem; color: #94a3b8; }
+        .stat-val { font-size: 1.15rem; font-weight: bold; color: #f8fafc; margin-top: 4px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .card { border-radius: 12px; padding: 18px; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.25); }
+        .card h2 { margin-top: 0; font-size: 1.08rem; color: #38bdf8; border-bottom: 1px solid rgba(56,189,248,0.2); padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        /* 2D Interactive Lab Map */
+        .lab-map-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 10px; }
+        .bench-node {
+          border-radius: 10px; padding: 12px; background: rgba(9, 15, 28, 0.85);
+          border: 2px solid #16a34a; cursor: pointer; transition: transform 0.2s ease, box-shadow 0.2s ease;
+          position: relative;
+        }
+        .bench-node:hover { transform: translateY(-3px); }
+        .bench-node.bench-alert { border-color: #f59e0b; box-shadow: 0 0 16px rgba(245, 158, 11, 0.28); }
+        .bench-node.bench-ready { border-color: #38bdf8; box-shadow: 0 0 16px rgba(56, 189, 248, 0.25); }
+        .bench-title { font-weight: bold; font-size: 0.96rem; display: flex; justify-content: space-between; align-items: center; }
+        .bench-sub { font-size: 0.78rem; color: #94a3b8; margin-top: 6px; min-height: 30px; }
+
+        /* Live Bar Chart */
+        .chart-row { margin-bottom: 10px; }
+        .chart-lbl { display: flex; justify-content: space-between; font-size: 0.84rem; margin-bottom: 4px; color: #cbd5e1; }
+        .chart-track { background: #0f172a; border-radius: 6px; height: 10px; overflow: hidden; border: 1px solid #1e293b; }
+        .chart-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #10b981); border-radius: 6px; transition: width 0.5s ease; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #1e293b; padding: 9px 10px; text-align: left; font-size: 0.88rem; }
+        th { background: rgba(30, 41, 59, 0.75); color: #94a3b8; }
+        .status-wait { background: rgba(245, 158, 11, 0.2); color: #fcd34d; padding: 3px 8px; border-radius: 4px; font-weight: bold; }
+        .status-done { background: rgba(22, 163, 74, 0.2); color: #86efac; padding: 3px 8px; border-radius: 4px; font-weight: bold; }
+        select, input, textarea, button { padding: 8px 12px; border: 1px solid #334155; border-radius: 7px; font-size: 0.88rem; background: #0f172a; color: #f1f5f9; }
+        button { background: #0284c7; color: #fff; border: none; font-weight: bold; cursor: pointer; }
+        .qr-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+        .qr-item { border-radius: 10px; padding: 10px; text-align: center; width: 148px; }
+        .qr-item img { width: 118px; height: 118px; background: #fff; padding: 4px; border-radius: 6px; }
+        .toast { position: fixed; bottom: 24px; right: 24px; background: #0284c7; color: #fff; padding: 14px 18px; border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); font-weight: bold; z-index: 9999; display: none; border-left: 5px solid #10b981; }
+        .saved-banner { background: rgba(22, 163, 74, 0.2); border: 1px solid #16a34a; color: #86efac; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-weight: bold; }
+        .footer { background: #0f172a; color: #cbd5e1; text-align: center; padding: 14px 16px; font-size: 0.88rem; border-top: 3px solid #0284c7; margin-top: auto; position: relative; z-index: 1; }
+        .footer strong { color: #38bdf8; }
+        @media (max-width: 900px) { .stats-grid, .grid-2, .lab-map-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 550px) { .stats-grid, .grid-2, .lab-map-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div id="toastAlert" class="toast"></div>
+
+    <div class="navbar">
+        <div class="brand">
+            <img src="/static/logo.jpg" onerror="this.onerror=null; this.src='/static/logo.png';" alt="Siirt Üniversitesi" class="uni-logo">
+            <div>
+                <strong style="font-size: 1.02rem;">Siirt Üniversitesi - Elektrik Devreleri Lab</strong>
+                <div style="font-size: 0.82rem; color: #94a3b8;"><span class="led-dot led-green"></span>Merkezi Yönetim Paneli</div>
+            </div>
+        </div>
+        <div class="nav-actions">
+            <button type="button" id="soundBtn" class="nav-btn" onclick="toggleSound()">&#128266; Ses: Açık</button>
+            <a href="/admin/print-qr" target="_blank" class="nav-btn">&#128424; QR Yazdır (A4)</a>
+            <a href="/admin/export-csv" class="nav-btn">&#128202; Excel/CSV İndir</a>
+            <a href="/set/1" target="_blank" class="nav-btn">Öğrenci Önizleme</a>
+            <a href="/logout" class="nav-btn" style="border-color:#dc2626;color:#fca5a5;">Çıkış</a>
+        </div>
+    </div>
+
+    <div class="container">
+        {% if saved %}
+        <div class="saved-banner">&#10004; Değişiklikler başarıyla kaydedildi!</div>
+        {% endif %}
+
+        {% set pending_reqs = requests | selectattr('status', 'equalto', 'Beklemede') | list %}
+        {% set done_reqs = requests | rejectattr('status', 'equalto', 'Beklemede') | list %}
+
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-label">Toplam Deney Seti</div>
+                <div class="stat-val">{{ total_sets }} Masa / Set</div>
+            </div>
+            <div class="stat-box" style="border-left-color:#f59e0b !important;">
+                <div class="stat-label">Bekleyen Talep</div>
+                <div class="stat-val" id="statPending">{{ pending_reqs | length }} Talep</div>
+            </div>
+            <div class="stat-box" style="border-left-color:#16a34a !important;">
+                <div class="stat-label">Tamamlanan Talep</div>
+                <div class="stat-val" id="statCompleted">{{ done_reqs | length }} Talep</div>
+            </div>
+            <div class="stat-box" style="border-left-color:#8b5cf6 !important;">
+                <div class="stat-label">En Çok İstenen Malzeme</div>
+                <div class="stat-val" id="statTopComp" style="font-size:0.98rem;">{{ top_component }}</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>
+                <span>&#128506; Canlı Laboratuvar Masa Haritası ({{ total_sets }} Set)</span>
+                <div style="display:flex;align-items:center;gap:10px;font-size:0.78rem;">
+                    <span><span class="led-dot led-green"></span>Normal</span>
+                    <span><span class="led-dot led-amber"></span>Eksik Talebi Var</span>
+                    <span><span class="led-dot led-cyan"></span>Teslime Hazır</span>
+                    <button type="button" onclick="resetAllHandovers()" style="font-size:0.75rem;background:#334155;padding:4px 9px;">Teslim Durumlarını Sıfırla</button>
+                </div>
+            </h2>
+            <div class="lab-map-grid" id="labMapGrid">
+                {% for i in range(1, total_sets + 1) %}
+                {% set set_pending = pending_reqs | selectattr('set_id', 'equalto', i) | list %}
+                {% set ho_val = handovers.get(i, '') %}
+                <div class="bench-node {% if set_pending | length > 0 %}bench-alert{% elif ho_val %}bench-ready{% endif %}" onclick="handleBenchClick({{ i }}, {{ set_pending | length }}, '{{ ho_val }}')">
+                    <div class="bench-title">
+                        <span>Deney Seti {{ i }}</span>
+                        {% if set_pending | length > 0 %}
+                        <span class="led-dot led-amber"></span>
+                        {% elif ho_val %}
+                        <span class="led-dot led-cyan"></span>
+                        {% else %}
+                        <span class="led-dot led-green"></span>
+                        {% endif %}
+                    </div>
+                    <div class="bench-sub">
+                        {% if set_pending | length > 0 %}
+                        <strong style="color:#fcd34d;">{{ set_pending | length }} Eksik:</strong> {{ set_pending[0].component_name }} (Tıkla &amp; Tamamla)
+                        {% elif ho_val %}
+                        <strong style="color:#38bdf8;">&#10004; {{ ho_val }}</strong>
+                        {% else %}
+                        Çalışma Devam Ediyor
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>&#128226; Öğrenci Ekranı Canlı Duyuru Şeridi (Lab Ticker)</h2>
+            <form action="/admin/ticker" method="post" style="display:flex;gap:8px;flex-wrap:wrap;">
+                <input type="text" name="ticker_text" value="{{ ticker }}" placeholder="Tüm öğrencilerin ekranında akacak duyuruyu yazınız..." style="flex:1;min-width:240px;" required>
+                <button type="submit">Duyuruyu Yayınla</button>
+            </form>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h2>Haftalık Aktif Deney Seçimi</h2>
+                <form action="/admin/set-experiment" method="post" style="display: flex; gap: 8px;">
+                    <select name="experiment_id" style="flex: 1;">
+                        {% for exp in experiments %}
+                        <option value="{{ exp.id }}" {% if exp.id == active_exp_id %}selected{% endif %}>{{ exp.title }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit">Güncelle</button>
+                </form>
+            </div>
+            <div class="card">
+                <h2>Deney Seti Kapasite Yönetimi</h2>
+                <form action="/admin/set-count" method="post" style="display: flex; gap: 8px;">
+                    <input type="number" name="total_sets" value="{{ total_sets }}" min="1" max="30" style="width: 95px;">
+                    <button type="submit" style="background: #1e293b; border: 1px solid #38bdf8;">Set Sayısını Güncelle &amp; QR Üret</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>
+                <span>Bekleyen Eksik Malzeme Talepleri</span>
+                <span style="font-size:0.78rem;background:#14532d;color:#86efac;padding:4px 10px;border-radius:20px;"><span class="led-dot led-green"></span>Otomatik Güncelleniyor</span>
+            </h2>
+            <table>
+                <thead><tr><th>Deney Seti</th><th>Eksik Malzeme</th><th>Miktar</th><th>Zaman</th><th>Durum</th><th>İşlem</th></tr></thead>
+                <tbody id="pendingRequestsBody">
+                    {% for req in pending_reqs %}
+                    <tr>
+                        <td><strong>Deney Seti {{ req.set_id }}</strong></td>
+                        <td>{{ req.component_name }}</td>
+                        <td>{{ req.quantity }} adet</td>
+                        <td>{{ req.created_at }}</td>
+                        <td><span class="status-wait"><span class="led-dot led-amber"></span>Beklemede</span></td>
+                        <td><button type="button" onclick="completeReq({{ req.id }})" style="background:#16a34a;padding:5px 10px;">Tamamlandı İşaretle</button></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" style="text-align:center;opacity:0.7;">Bekleyen eksik malzeme talebi bulunmuyor.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>
+                <span>Tamamlanan Talepler</span>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <span id="completedCountBadge" style="font-size:0.78rem;background:#1e3a8a;color:#93c5fd;padding:4px 10px;border-radius:20px;">{{ done_reqs | length }} Tamamlandı</span>
+                    <button type="button" onclick="deleteAllCompleted()" style="font-size:0.78rem;background:#dc2626;padding:5px 12px;">&#128465; Tümünü Sil</button>
+                </div>
+            </h2>
+            <table>
+                <thead><tr><th>Deney Seti</th><th>Verilen Malzeme</th><th>Miktar</th><th>Zaman</th><th>Durum</th><th>İşlem</th></tr></thead>
+                <tbody id="completedRequestsBody">
+                    {% for req in done_reqs %}
+                    <tr>
+                        <td><strong>Deney Seti {{ req.set_id }}</strong></td>
+                        <td>{{ req.component_name }}</td>
+                        <td>{{ req.quantity }} adet</td>
+                        <td>{{ req.created_at }}</td>
+                        <td><span class="status-done"><span class="led-dot led-green"></span>Tamamlandı</span></td>
+                        <td><button type="button" onclick="deleteReq({{ req.id }})" style="background:#dc2626;padding:5px 10px;">&#128465; Sil</button></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" style="text-align:center;opacity:0.7;">Henüz tamamlanan talep bulunmuyor.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>&#128200; Malzeme Talep Analizi (Canlı Grafik)</h2>
+            <div id="liveBarChart">
+                {% set max_q = top_rows[0].total_q if top_rows else 1 %}
+                {% for tr in top_rows %}
+                <div class="chart-row">
+                    <div class="chart-lbl"><span>{{ tr.component_name }}</span><strong>{{ tr.total_q }} adet</strong></div>
+                    <div class="chart-track"><div class="chart-fill" style="width: {{ ((tr.total_q / max_q) * 100) | round | int }}%;"></div></div>
+                </div>
+                {% else %}
+                <p style="opacity:0.7;font-size:0.88rem;">Grafik verisi için henüz talep oluşmadı.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <h2>&#128196; PDF Deney Föyü Yükle (AI Bilgi Tabanı)</h2>
+                <form action="/admin/upload-pdf" method="post" enctype="multipart/form-data">
+                    <input type="text" name="title" placeholder="Föy Başlığı (örn: Deney 1 - Ohm Kanunu)" style="width:100%;box-sizing:border-box;margin-bottom:8px;" required>
+                    <select name="experiment_id" style="width:100%;box-sizing:border-box;margin-bottom:8px;">
+                        <option value="0">Genel Laboratuvar Dokümanı Olarak Ekle</option>
+                        {% for exp in experiments %}
+                        <option value="{{ exp.id }}" {% if exp.id == active_exp_id %}selected{% endif %}>Bağla: {{ exp.title }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="file" name="pdf_file" accept=".pdf" style="width:100%;box-sizing:border-box;margin-bottom:10px;" required>
+                    <button type="submit">PDF Yükle ve AI'ya Öğret</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>&#9881; Yapay Zeka (Gemini API) ve Güvenlik Ayarları</h2>
+                <form action="/admin/settings" method="post">
+                    <input type="password" name="gemini_api_key" value="{{ gemini_key }}" placeholder="Google Gemini API Anahtarı (AIza...)" style="width:100%;box-sizing:border-box;margin-bottom:8px;">
+                    <input type="password" name="new_password" placeholder="Yeni Yönetici Şifresi (boş bırakılırsa değişmez)" style="width:100%;box-sizing:border-box;margin-bottom:10px;">
+                    <button type="submit" style="background:#16a34a;">Ayarları Kaydet</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Laboratuvar Kuralları ve Yüklü Dokümanlar</h2>
+            <form action="/admin/add-doc" method="post" style="margin-bottom:14px;">
+                <div style="display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
+                    <select name="category">
+                        <option value="Kurallar">Kurallar</option>
+                        <option value="Cihaz">Cihaz Talimatı</option>
+                        <option value="Deney Notu">Deney Notu</option>
+                    </select>
+                    <input type="text" name="title" placeholder="Belge Başlığı" style="flex: 1;" required>
+                </div>
+                <textarea name="content" rows="2" placeholder="Talimat içeriğini buraya yazınız..." style="width: 100%; box-sizing: border-box; margin-bottom: 8px;" required></textarea>
+                <button type="submit">Metin Belgesi Kaydet</button>
+            </form>
+            <table>
+                <thead><tr><th>Kategori</th><th>Başlık</th><th>Dosya</th><th>İşlem</th></tr></thead>
+                <tbody>
+                    {% for d in documents %}
+                    <tr>
+                        <td>{{ d.category }}</td>
+                        <td>{{ d.title }}</td>
+                        <td>{% if d.file_path %}<a href="{{ d.file_path }}" target="_blank" style="color:#38bdf8;">PDF Görüntüle</a>{% else %}Metin{% endif %}</td>
+                        <td>
+                            <form action="/admin/delete-doc/{{ d.id }}" method="post" style="margin:0;">
+                                <button type="submit" style="background:#dc2626;padding:4px 9px;">Sil</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h2>Deney Seti QR Kodları ({{ total_sets }} Set)</h2>
+            <div class="qr-grid">
+                {% for i in range(1, total_sets + 1) %}
+                <div class="qr-item">
+                    <img src="/static/qr_codes/deney_seti_{{ i }}.png" alt="Set {{ i }}">
+                    <div style="font-weight: bold; margin-top: 6px;">Deney Seti {{ i }}</div>
+                    <a href="/set/{{ i }}" target="_blank" style="font-size: 0.8rem; color: #38bdf8;">Sayfayı Aç &rarr;</a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        Siirt Üniversitesi &bull; Elektrik-Elektronik Mühendisliği &mdash; <strong>ENG. FAISAL AL SWAILH</strong>
+    </footer>
+
+    <script src="/static/lab_fx.js"></script>
+    <script>
+        let soundEnabled = true;
+        let lastMaxId = {{ requests[0].id if requests else 0 }};
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundBtn').innerHTML = soundEnabled ? '&#128266; Ses: Açık' : '&#128263; Ses: Kapalı';
+        }
+
+        function playBeep() {
+            if (!soundEnabled) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.setValueAtTime(1174, ctx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.18, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.35);
+            } catch (e) {}
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toastAlert');
+            t.textContent = msg;
+            t.style.display = 'block';
+            setTimeout(() => { t.style.display = 'none'; }, 5000);
+        }
+
+        function esc(t) { const d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+
+        async function handleBenchClick(setId, pendingCount, hoVal) {
+            if (pendingCount > 0) {
+                if (confirm(`Deney Seti ${setId} için bekleyen tüm malzeme talepleri tamamlandı olarak işaretlensin mi?`)) {
+                    await fetch('/admin/complete-set/' + setId, { method: 'POST' });
+                    refreshRequests();
+                }
+            } else if (hoVal) {
+                if (confirm(`Deney Seti ${setId} teslim durumu sıfırlansın mı?`)) {
+                    await fetch('/admin/reset-handover/' + setId, { method: 'POST' });
+                    refreshRequests();
+                }
+            } else {
+                window.open('/set/' + setId, '_blank');
+            }
+        }
+
+        async function resetAllHandovers() {
+            await fetch('/admin/reset-all-handovers', { method: 'POST' });
+            refreshRequests();
+        }
+
+        async function refreshRequests() {
+            try {
+                const res = await fetch('/api/admin/requests');
+                if (!res.ok) return;
+                const payload = await res.json();
+                const data = payload.requests || [];
+                const handovers = payload.handovers || {};
+                const topRows = payload.top_rows || [];
+                const totalSets = payload.total_sets || 12;
+
+                const pend = data.filter(r => r.status === 'Beklemede');
+                const done = data.filter(r => r.status !== 'Beklemede');
+
+                if (data.length > 0 && data[0].id > lastMaxId) {
+                    lastMaxId = data[0].id;
+                    if (data[0].status === 'Beklemede') {
+                        playBeep();
+                        showToast(`Yeni Talep: Deney Seti ${data[0].set_id} - ${data[0].component_name} (${data[0].quantity} adet)`);
+                    }
+                }
+
+                document.getElementById('statPending').textContent = pend.length + ' Talep';
+                document.getElementById('statCompleted').textContent = done.length + ' Talep';
+                document.getElementById('completedCountBadge').textContent = done.length + ' Tamamlandı';
+                if (topRows.length > 0) {
+                    document.getElementById('statTopComp').textContent = `${topRows[0].component_name} (${topRows[0].total_q})`;
+                }
+
+                // Update 2D Lab Map
+                const mapGrid = document.getElementById('labMapGrid');
+                if (mapGrid) {
+                    let mapHtml = '';
+                    for (let i = 1; i <= totalSets; i++) {
+                        const sp = pend.filter(r => r.set_id === i);
+                        const ho = handovers[String(i)] || '';
+                        const cls = sp.length > 0 ? 'bench-alert' : (ho ? 'bench-ready' : '');
+                        const led = sp.length > 0 ? 'led-amber' : (ho ? 'led-cyan' : 'led-green');
+                        const sub = sp.length > 0
+                            ? `<strong style="color:#fcd34d;">${sp.length} Eksik:</strong> ${esc(sp[0].component_name)} (Tıkla &amp; Tamamla)`
+                            : (ho ? `<strong style="color:#38bdf8;">&#10004; ${esc(ho)}</strong>` : 'Çalışma Devam Ediyor');
+                        mapHtml += `<div class="bench-node ${cls}" onclick="handleBenchClick(${i}, ${sp.length}, '${esc(ho)}')">
+                            <div class="bench-title"><span>Deney Seti ${i}</span><span class="led-dot ${led}"></span></div>
+                            <div class="bench-sub">${sub}</div>
+                        </div>`;
+                    }
+                    mapGrid.innerHTML = mapHtml;
+                }
+
+                // Update Live Bar Chart
+                const chartBox = document.getElementById('liveBarChart');
+                if (chartBox && topRows.length > 0) {
+                    const maxQ = topRows[0].total_q || 1;
+                    chartBox.innerHTML = topRows.map(tr => {
+                        const pct = Math.round((tr.total_q / maxQ) * 100);
+                        return `<div class="chart-row">
+                            <div class="chart-lbl"><span>${esc(tr.component_name)}</span><strong>${tr.total_q} adet</strong></div>
+                            <div class="chart-track"><div class="chart-fill" style="width:${pct}%;"></div></div>
+                        </div>`;
+                    }).join('');
+                }
+
+                document.getElementById('pendingRequestsBody').innerHTML = pend.length
+                    ? pend.map(r => `<tr><td><strong>Deney Seti ${r.set_id}</strong></td><td>${esc(r.component_name)}</td><td>${r.quantity} adet</td><td>${esc(r.created_at||'')}</td><td><span class="status-wait"><span class="led-dot led-amber"></span>Beklemede</span></td><td><button type="button" onclick="completeReq(${r.id})" style="background:#16a34a;padding:5px 10px;">Tamamlandı İşaretle</button></td></tr>`).join('')
+                    : '<tr><td colspan="6" style="text-align:center;opacity:0.7;">Bekleyen eksik malzeme talebi bulunmuyor.</td></tr>';
+
+                document.getElementById('completedRequestsBody').innerHTML = done.length
+                    ? done.map(r => `<tr><td><strong>Deney Seti ${r.set_id}</strong></td><td>${esc(r.component_name)}</td><td>${r.quantity} adet</td><td>${esc(r.created_at||'')}</td><td><span class="status-done"><span class="led-dot led-green"></span>Tamamlandı</span></td><td><button type="button" onclick="deleteReq(${r.id})" style="background:#dc2626;padding:5px 10px;">&#128465; Sil</button></td></tr>`).join('')
+                    : '<tr><td colspan="6" style="text-align:center;opacity:0.7;">Henüz tamamlanan talep bulunmuyor.</td></tr>';
+            } catch (e) {}
+        }
+
+        async function completeReq(id) { await fetch('/admin/complete/' + id, { method: 'POST' }); refreshRequests(); }
+        async function deleteReq(id) { await fetch('/admin/delete/' + id, { method: 'POST' }); refreshRequests(); }
+        async function deleteAllCompleted() { if (!confirm('Tüm tamamlanan talepleri silmek istediğinize emin misiniz?')) return; await fetch('/admin/delete-completed', { method: 'POST' }); refreshRequests(); }
+        setInterval(refreshRequests, 3000);
+    </script>
+</body>
+</html>
