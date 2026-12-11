@@ -49,7 +49,7 @@ def init_db():
     """)
 
     cursor.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('active_experiment_id', '1')")
-    cursor.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('total_sets', '5')")
+    cursor.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('total_sets', '12')")
 
     experiments_data = [
         (1, "Deney 1: Ohm Kanunu ve Direnç Devreleri", "Gerilim, akım ve direnç arasındaki doğrusal ilişkinin incelenmesi.", "deney1.pdf"),

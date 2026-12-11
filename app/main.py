@@ -26,6 +26,8 @@ SECRET_SALT = b"siirt_eee_lab_faisal_2026_secret"
 def ensure_schema():
     conn = get_connection()
     conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('admin_password', 'siirt')")
+    conn.execute("UPDATE settings SET value='12' WHERE key='total_sets' AND value='5'")
+    conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('total_sets', '12')")
     conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('gemini_api_key', '')")
     conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('lab_ticker', 'Siirt Üniversitesi Elektrik Devreleri Laboratuvarına Hoş Geldiniz! Devre enerjilendirmeden önce bağlantıları kontrol ediniz.')")
     cols_e = [r[1] for r in conn.execute("PRAGMA table_info(experiments)")]
@@ -39,7 +41,7 @@ def ensure_schema():
 
 ensure_schema()
 if os.environ.get("RENDER_EXTERNAL_URL") or not os.path.exists("static/qr_codes/deney_seti_1.png"):
-    generate_qr_codes()
+    generate_qr_codes(num_sets=12)
 class QuestionPayload(BaseModel):
     question: str
     set_id: int
